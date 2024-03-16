@@ -1,6 +1,7 @@
 {
   "name": "@cloudcmd/dropbox",
   "version": "4.0.6",
+  "type": "commonjs",
   "main": "lib/dropbox.js",
   "description": "dropbox files and folders crud",
   "author": "",
@@ -38,7 +39,8 @@
     "nodemon": "^3.1.0",
     "pullout": "^5.0.1",
     "putout": "^35.7.4",
-    "supertape": "^10.4.0"
+    "supertape": "^10.4.0",
+    "try-catch": "^3.0.1"
   },
   "keywords": [
     "dropbox",
