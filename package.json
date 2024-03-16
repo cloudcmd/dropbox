@@ -24,7 +24,6 @@
     "dropbox": "^10.34.0",
     "dropbox-stream": "^3.0.0",
     "dropboxify": "^3.0.0",
-    "node-fetch": "^2.2.0",
     "squad": "^3.0.0",
     "string-to-stream": "^3.0.1",
     "try-to-catch": "^3.0.0"
