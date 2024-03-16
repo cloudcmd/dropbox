@@ -1,16 +1,13 @@
-# Dropbox [![License][LicenseIMGURL]][LicenseURL] [![NPM version][NPMIMGURL]][NPMURL] [![Dependency Status][DependencyStatusIMGURL]][DependencyStatusURL] [![Build Status][BuildStatusIMGURL]][BuildStatusURL] [![Coverage Status][CoverageIMGURL]][CoverageURL]
+# Dropbox [![License][LicenseIMGURL]][LicenseURL] [![NPM version][NPMIMGURL]][NPMURL] [![Build Status][BuildStatusIMGURL]][BuildStatusURL] [![Coverage Status][CoverageIMGURL]][CoverageURL]
 
-[NPMIMGURL]:                https://img.shields.io/npm/v/@cloudcmd/dropbox.svg?style=flat
-[BuildStatusIMGURL]:        https://img.shields.io/travis/cloudcmd/dropbox/master.svg?style=flat
-[DependencyStatusIMGURL]:   https://img.shields.io/david/cloudcmd/dropbox.svg?style=flat
-[LicenseIMGURL]:            https://img.shields.io/badge/license-MIT-317BF9.svg?style=flat
-[NPMURL]:                   https://npmjs.org/package/@cloudcmd/dropbox "npm"
-[BuildStatusURL]:           https://travis-ci.org/cloudcmd/dropbox  "Build Status"
-[DependencyStatusURL]:      https://david-dm.org/cloudcmd/dropbox "Dependency Status"
-[LicenseURL]:               https://tldrlegal.com/license/mit-license "MIT License"
-
-[CoverageURL]:              https://coveralls.io/github/cloudcmd/dropbox?branch=master
-[CoverageIMGURL]:           https://coveralls.io/repos/cloudcmd/dropbox/badge.svg?branch=master&service=github
+[NPMIMGURL]: https://img.shields.io/npm/v/@cloudcmd/dropbox.svg?style=flat
+[LicenseIMGURL]: https://img.shields.io/badge/license-MIT-317BF9.svg?style=flat
+[NPMURL]: https://npmjs.org/package/@cloudcmd/dropbox "npm"
+[BuildStatusURL]: https://github.com/cloudcmd/dropbox/actions?query=workflow%3A%22Node+CI%22 "Build Status"
+[BuildStatusIMGURL]: https://github.com/cloudcmd/dropbox/workflows/Node%20CI/badge.svg
+[LicenseURL]: https://tldrlegal.com/license/mit-license "MIT License"
+[CoverageURL]: https://coveralls.io/github/cloudcmd/dropbox?branch=master
+[CoverageIMGURL]: https://coveralls.io/repos/cloudcmd/dropbox/badge.svg?branch=master&service=github
 
 Dropbox files and folders CRUD.
 
@@ -44,25 +41,30 @@ const type = 'raw';
 
 const {readDir} = require('@cloudcmd/dropbox');
 
-const files = await readDir(token, path, {type, sort, order});
+const files = await readDir(token, path, {
+    type,
+    sort,
+    order,
+});
+
 console.log(files);
 // outputs
-{
-    path: "/",
+({
+    path: '/',
     files: [{
         name: 'dropbox.js',
         size: 4735,
-        date: 1377248899000,
+        date: 1_377_248_899_000,
         owner: 0,
-        mode: 0
+        mode: 0,
     }, {
         name: 'readify.js',
         size: 3735,
-        date: 1377248899000,
+        date: 1_377_248_899_000,
         owner: 0,
-        mode: 0
-    }];
-}
+        mode: 0,
+    }],
+});
 ```
 
 ### readFile(token, path)
@@ -101,7 +103,7 @@ await writeFile(token, '/hello.txt', 'hello');
 #### Example
 
 ```js
-const {createReadStream}  = require('fs');
+const {createReadStream} = require('fs');
 const {createWriteStream} = require('@cloudcmd/dropbox');
 
 const token = 'token';
@@ -112,8 +114,9 @@ const localStream = createReadStream(path);
 
 localStream
     .pipe(dropboxStream)
-    .on('error', console.error)
-    .on('finish', console.log)
+    .on('error', console
+        .error)
+    .on('finish', console.log);
 ```
 
 ### createReadStream(token, path)
@@ -125,7 +128,7 @@ localStream
 
 ```js
 const {createWriteStream} = require('fs');
-const {createReadStream}  = require('@cloudcmd/dropbox');
+const {createReadStream} = require('@cloudcmd/dropbox');
 
 const token = 'token';
 const path = '/file';
@@ -135,8 +138,9 @@ const localStream = createWriteStream(token, path);
 
 dropboxStream
     .pipe(localStream)
-    .on('error', console.error)
-    .on('finish', console.log)
+    .on('error', console
+        .error)
+    .on('finish', console.log);
 ```
 
 ### remove(token, path)
@@ -210,4 +214,3 @@ await move(token, '/file1', '/file2');
 ## License
 
 MIT
-
