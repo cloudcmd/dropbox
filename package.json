@@ -45,7 +45,7 @@
     "nodemon": "^2.0.2",
     "nyc": "^15.0.0",
     "pullout": "^4.0.0",
-    "putout": "^9.1.0",
+    "putout": "^35.7.4",
     "supertape": "^2.0.1"
   },
   "keywords": [
