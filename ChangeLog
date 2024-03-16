@@ -1,3 +1,8 @@
+2024.03.16, v5.0.1
+
+fix:
+- 3729d0b drop node-fetch
+
 2024.03.16, v5.0.0
 
 feature:
