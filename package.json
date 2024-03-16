@@ -1,6 +1,6 @@
 {
   "name": "@cloudcmd/dropbox",
-  "version": "4.0.6",
+  "version": "5.0.0",
   "type": "commonjs",
   "main": "lib/dropbox.js",
   "description": "dropbox files and folders crud",

@@ -1,3 +1,20 @@
+2024.03.16, v5.0.0
+
+feature:
+- fb2be0d @cloudcmd/dropbox: @types/node-fetch v2.6.11
+- 8450382 @cloudcmd/dropbox: dropboxify v3.0.0
+- 7885012 @cloudcmd/dropbox: try-catch v3.0.1
+- aa041b2 @cloudcmd/dropbox: drop support of node < 18
+- dc0863d @cloudcmd/dropbox: nodemon v3.1.0
+- e5a4cba @cloudcmd/dropbox: dropbox v10.34.0
+- b3e17b3 @cloudcmd/dropbox: pullout v5.0.1
+- 990412a @cloudcmd/dropbox: supertape v10.4.0
+- 0da3dbf @cloudcmd/dropbox: eslint-plugin-n v16.6.2
+- c456af6 @cloudcmd/dropbox: eslint-plugin-putout v22.4.1
+- 0255b2f @cloudcmd/dropbox: eslint v8.57.0
+- 035b521 @cloudcmd/dropbox: madrun v10.0.1
+- 44457d0 @cloudcmd/dropbox: putout v35.7.4
+
 2020.07.03, v4.0.6
 
 feature:
