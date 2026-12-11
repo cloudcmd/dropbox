@@ -349,6 +349,26 @@ test('dropbox: readFile: error', async (t) => {
     t.end();
 });
 
+test('dropbox: readFile: error: no error property', async (t) => {
+    const filesGetTemporaryLink = stub().rejects({
+        status: 409,
+    });
+    
+    const Dropbox = function() {
+        this.filesGetTemporaryLink = filesGetTemporaryLink;
+    };
+    
+    const path = '/abc';
+    
+    const [e] = await tryToCatch(dropbox.readFile, 'token', path, {
+        fetch: getFetch(),
+        Dropbox,
+    });
+    
+    t.notOk(e instanceof TypeError, 'should not throw a TypeError from getError internals');
+    t.end();
+});
+
 test('dropbox: copy', async (t) => {
     const from = 'a';
     const to = 'b';
