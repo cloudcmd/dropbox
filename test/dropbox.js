@@ -1,15 +1,10 @@
-'use strict';
-
-const {tryCatch} = require('try-catch');
-const mockRequire = require('mock-require');
-
-const {test, stub} = require('supertape');
-
-const stringToStream = require('string-to-stream');
-const pullout = require('pullout');
-
-const {tryToCatch} = require('try-to-catch');
-const dropbox = require('..');
+import {tryCatch} from 'try-catch';
+import mockRequire from 'mock-require';
+import {test, stub} from 'supertape';
+import stringToStream from 'string-to-stream';
+import {pullout} from 'pullout';
+import {tryToCatch} from 'try-to-catch';
+import * as dropbox from '../lib/dropbox.js';
 
 const {stopAll, reRequire} = mockRequire;
 
