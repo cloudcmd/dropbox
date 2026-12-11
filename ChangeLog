@@ -1,3 +1,19 @@
+2026.12.11, v6.0.0
+
+feature:
+- e9694f6 @cloudcmd/dropbox: drop support of node < 22
+- ff6eb40 migrate to ESM
+- 47a3c94 @cloudcmd/dropbox: superc8 v12.7.0
+- 0f403cf @cloudcmd/dropbox: try-to-catch v4.1.0
+- b1a3aa4 @cloudcmd/dropbox: try-catch v4.1.1
+- 761b771 @cloudcmd/dropbox: supertape v13.6.2
+- f485238 @cloudcmd/dropbox: putout v42.28.0
+- 7892fa1 @cloudcmd/dropbox: pullout v6.1.0
+- 11a9ef9 @cloudcmd/dropbox: madrun v13.0.4
+- 6855d33 @cloudcmd/dropbox: eslint-plugin-putout v32.0.0
+- c939db9 @cloudcmd/dropbox: eslint v10.16.0
+- 282623d @cloudcmd/dropbox: dropboxify v4.0.0
+
 2024.03.16, v5.0.3
 
 fix:
