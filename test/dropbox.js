@@ -3,6 +3,7 @@ import {test, stub} from 'supertape';
 import stringToStream from 'string-to-stream';
 import {pullout} from 'pullout';
 import {tryToCatch} from 'try-to-catch';
+import {dropboxify} from 'dropboxify';
 import * as dropbox from '../lib/dropbox.js';
 
 const {
@@ -575,3 +576,16 @@ function getFetch() {
     
     return fetch;
 }
+
+test('dropbox: readDir: dropboxify: no override: real export shape', (t) => {
+    t.equal(typeof dropboxify, 'function', 'dropboxify should export a callable function');
+    t.end();
+});
+
+test('dropbox: readDir: dropboxify: no override: wired correctly', async (t) => {
+    const {readDir} = dropbox;
+    const [e] = await tryToCatch(readDir, 'bad-token', '/');
+    
+    t.notEqual(e.message, 'fn should be a function!', 'should not fail on the default wiring');
+    t.end();
+});
