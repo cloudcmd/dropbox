@@ -23,7 +23,7 @@
   "dependencies": {
     "dropbox": "^10.34.0",
     "dropbox-stream": "^3.0.0",
-    "dropboxify": "^3.0.0",
+    "dropboxify": "^4.0.0",
     "squad": "^3.0.0",
     "string-to-stream": "^3.0.1",
     "try-to-catch": "^3.0.0"
@@ -31,10 +31,8 @@
   "devDependencies": {
     "@types/node-fetch": "^2.6.11",
     "eslint": "^8.57.0",
-    "eslint-plugin-n": "^16.6.2",
     "eslint-plugin-putout": "^22.4.1",
     "madrun": "^10.0.1",
-    "mock-require": "^3.0.1",
     "nodemon": "^3.1.0",
     "pullout": "^5.0.1",
     "putout": "^35.7.4",
