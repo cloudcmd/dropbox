@@ -34,7 +34,7 @@
     "eslint-plugin-putout": "^32.0.0",
     "madrun": "^13.0.4",
     "nodemon": "^3.1.0",
-    "pullout": "^5.0.1",
+    "pullout": "^6.1.0",
     "putout": "^35.7.4",
     "supertape": "^10.4.0",
     "try-catch": "^3.0.1"
