@@ -36,7 +36,7 @@
     "nodemon": "^3.1.0",
     "pullout": "^6.1.0",
     "putout": "^42.28.0",
-    "supertape": "^10.4.0",
+    "supertape": "^13.6.2",
     "try-catch": "^3.0.1"
   },
   "keywords": [
