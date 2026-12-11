@@ -185,6 +185,28 @@ test('dropbox: createReadStream: result', async (t) => {
     t.end();
 });
 
+test('dropbox: createReadStream: real dropbox-stream import exposes createDropboxDownloadStream', (t) => {
+    const token = 'token';
+    const path = '/hello';
+    
+    // no `overrides.dropboxStream` here: exercises the real import of
+    // 'dropbox-stream', catching CJS/ESM interop issues that a full mock hides.
+    const [error] = tryCatch(dropbox.createReadStream, token, path);
+    
+    t.notOk(error, 'should not throw when calling the real dropbox-stream import');
+    t.end();
+});
+
+test('dropbox: createWriteStream: real dropbox-stream import exposes createDropboxUploadStream', (t) => {
+    const token = 'token';
+    const path = '/hello';
+    
+    const [error] = tryCatch(dropbox.createWriteStream, token, path);
+    
+    t.notOk(error, 'should not throw when calling the real dropbox-stream import');
+    t.end();
+});
+
 test('dropbox: writeFile: no args', async (t) => {
     const [e] = await tryToCatch(writeFile);
     
