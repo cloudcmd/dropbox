@@ -1,14 +1,16 @@
 'use strict';
 
-const tryCatch = require('try-catch');
+const {tryCatch} = require('try-catch');
 const mockRequire = require('mock-require');
 
 const {test, stub} = require('supertape');
-const dropbox = require('..');
+
 const stringToStream = require('string-to-stream');
 const pullout = require('pullout');
 
-const tryToCatch = require('try-to-catch');
+const {tryToCatch} = require('try-to-catch');
+const dropbox = require('..');
+
 const {stopAll, reRequire} = mockRequire;
 
 const {
@@ -505,6 +507,7 @@ test('dropbox: move: error', async (t) => {
 test('dropbox: remove: error', async (t) => {
     const error_summary = 'path_loockup/not_found/..';
     const error = Error(error_summary);
+    
     const promise = new Promise((resolve, reject) => {
         return reject({
             error: {

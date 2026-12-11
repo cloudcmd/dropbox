@@ -48,6 +48,7 @@ const files = await readDir(token, path, {
 });
 
 console.log(files);
+
 // outputs
 ({
     path: '/',
@@ -103,7 +104,7 @@ await writeFile(token, '/hello.txt', 'hello');
 #### Example
 
 ```js
-const {createReadStream} = require('fs');
+const {createReadStream} = require('node:fs');
 const {createWriteStream} = require('@cloudcmd/dropbox');
 
 const token = 'token';
@@ -114,8 +115,7 @@ const localStream = createReadStream(path);
 
 localStream
     .pipe(dropboxStream)
-    .on('error', console
-        .error)
+    .on('error', console.error)
     .on('finish', console.log);
 ```
 
@@ -127,7 +127,7 @@ localStream
 #### Example
 
 ```js
-const {createWriteStream} = require('fs');
+const {createWriteStream} = require('node:fs');
 const {createReadStream} = require('@cloudcmd/dropbox');
 
 const token = 'token';
@@ -138,8 +138,7 @@ const localStream = createWriteStream(token, path);
 
 dropboxStream
     .pipe(localStream)
-    .on('error', console
-        .error)
+    .on('error', console.error)
     .on('finish', console.log);
 ```
 

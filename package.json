@@ -8,7 +8,7 @@
   "homepage": "http://github.com/cloudcmd/dropbox",
   "repository": {
     "type": "git",
-    "url": "git://github.com/cloudcmd/dropbox.git"
+    "url": "git+https://github.com/cloudcmd/dropbox.git"
   },
   "scripts": {
     "test": "madrun test",
