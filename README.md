@@ -39,7 +39,7 @@ const token = 'token';
 const path = '/';
 const type = 'raw';
 
-const {readDir} = require('@cloudcmd/dropbox');
+import {readDir} from '@cloudcmd/dropbox';
 
 const files = await readDir(token, path, {
     type,
@@ -76,7 +76,7 @@ console.log(files);
 #### Example
 
 ```js
-const {readFile} = require('@cloudcmd/dropbox');
+import {readFile} from '@cloudcmd/dropbox';
 
 const readStream = await readFile(token, '/dropbox.html');
 readStream.pipe(process.stdout);
@@ -91,7 +91,7 @@ readStream.pipe(process.stdout);
 #### Example
 
 ```js
-const {writeFile} = require('@cloudcmd/dropbox');
+import {writeFile} from '@cloudcmd/dropbox';
 
 await writeFile(token, '/hello.txt', 'hello');
 ```
@@ -104,8 +104,8 @@ await writeFile(token, '/hello.txt', 'hello');
 #### Example
 
 ```js
-const {createReadStream} = require('node:fs');
-const {createWriteStream} = require('@cloudcmd/dropbox');
+import {createReadStream} from 'node:fs';
+import {createWriteStream} from '@cloudcmd/dropbox';
 
 const token = 'token';
 const path = '/file';
@@ -127,8 +127,8 @@ localStream
 #### Example
 
 ```js
-const {createWriteStream} = require('node:fs');
-const {createReadStream} = require('@cloudcmd/dropbox');
+import {createWriteStream} from 'node:fs';
+import {createReadStream} from '@cloudcmd/dropbox';
 
 const token = 'token';
 const path = '/file';
@@ -152,7 +152,7 @@ remove file/directory.
 #### Example
 
 ```js
-const {remove} = require('@cloudcmd/dropbox');
+import {remove} from '@cloudcmd/dropbox';
 
 await remove(token, '/fileOrDir');
 ```
@@ -167,7 +167,7 @@ create directory.
 #### Example
 
 ```js
-const {mkdir} = require('@cloudcmd/dropbox');
+import {mkdir} from '@cloudcmd/dropbox';
 
 await mkdir(token, '/dirname');
 ```
@@ -183,7 +183,7 @@ Copy file/directory to new location
 #### Example
 
 ```js
-const {copy} = require('@cloudcmd/dropbox');
+import {copy} from '@cloudcmd/dropbox';
 
 await copy(token, '/file1', '/file2');
 ```
@@ -199,7 +199,7 @@ Move file/directory to new location
 #### Example
 
 ```js
-const {move} = require('@cloudcmd/dropbox');
+import {move} from '@cloudcmd/dropbox';
 
 await move(token, '/file1', '/file2');
 ```
