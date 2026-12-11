@@ -33,13 +33,13 @@ All functions requires [token](https://blogs.dropbox.com/developers/2014/05/gene
 #### Example
 
 ```js
+import {readDir} from '@cloudcmd/dropbox';
+
 const sort = 'size';
 const order = 'desc';
 const token = 'token';
 const path = '/';
 const type = 'raw';
-
-import {readDir} from '@cloudcmd/dropbox';
 
 const files = await readDir(token, path, {
     type,
