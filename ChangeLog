@@ -1,3 +1,8 @@
+2026.12.11, v6.0.3
+
+fix:
+- c057a0e dropboxStream: esm -> cjs
+
 2026.12.11, v6.0.2
 
 fix:
