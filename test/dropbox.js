@@ -283,11 +283,11 @@ test('dropbox: createReadStream: a request-level error is forwarded to the strea
     const stream = dropbox.createReadStream('token', '/hello', {
         request,
     });
-
+    
     const error = await new Promise((resolve) => {
         stream.on('error', resolve);
     });
-
+    
     t.equal(error, networkError, 'should forward the request error to the stream');
     t.end();
 });
