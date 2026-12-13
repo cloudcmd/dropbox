@@ -1,3 +1,8 @@
+2026.12.13, v6.2.0
+
+feature:
+- e7816bb @cloudcmd/dropbox: get rid of dropbox-stream
+
 2026.12.13, v6.1.0
 
 feature:
