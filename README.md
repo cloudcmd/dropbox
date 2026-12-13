@@ -19,7 +19,26 @@ npm i @cloudcmd/dropbox --save
 
 ## API
 
-All functions requires [token](https://blogs.dropbox.com/developers/2014/05/generate-an-access-token-for-your-own-account/) as first parameter
+All functions requires a token as first parameter. Two shapes are accepted:
+
+- a plain [access token](https://blogs.dropbox.com/developers/2014/05/generate-an-access-token-for-your-own-account/) `string`, used as is. Dropbox access tokens of this kind expire after a few hours, so this shape is best for short-lived scripts.
+- a `{clientId, refreshToken}` object, for a long-lived connection. `readFile`, `writeFile`, `mkdir`, `copy`, `move` and `remove` accept this shape directly: they resolve a fresh access token from it on every call, through [`resolveAccessToken`](#resolveaccesstokentoken-overrides). `readDir`, `createReadStream` and `createWriteStream` still require a plain `string` token; call `resolveAccessToken` yourself first to use a `{clientId, refreshToken}` object with them.
+
+### resolveAccessToken(token[, overrides])
+
+- **token** - `string`, returned unchanged, or `{clientId, refreshToken}`, exchanged for a fresh access token
+- **overrides** - `object`, can contain `DropboxAuth` to override the `DropboxAuth` class from the `dropbox` package
+
+#### Example
+
+```js
+import {resolveAccessToken} from '@cloudcmd/dropbox';
+
+const accessToken = await resolveAccessToken({
+    clientId: 'client-id',
+    refreshToken: 'refresh-token',
+});
+```
 
 ### readDir(token, path[, options])
 
@@ -70,7 +89,7 @@ console.log(files);
 
 ### readFile(token, path)
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - path to file
 
 #### Example
@@ -84,7 +103,7 @@ readStream.pipe(process.stdout);
 
 ### writeFile(token, path, contents)
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - path to file
 - **contents** - contents of a file
 
@@ -98,7 +117,7 @@ await writeFile(token, '/hello.txt', 'hello');
 
 ### createWriteStream(token, path)
 
-- **token** - `token`
+- **token** - `string` only (not `{clientId, refreshToken}`; call [`resolveAccessToken`](#resolveaccesstokentoken-overrides) first for that shape)
 - **path** - path to file
 
 #### Example
@@ -121,7 +140,7 @@ localStream
 
 ### createReadStream(token, path)
 
-- **token** - `token`
+- **token** - `string` only (not `{clientId, refreshToken}`; call [`resolveAccessToken`](#resolveaccesstokentoken-overrides) first for that shape)
 - **path** - path to file
 
 #### Example
@@ -146,7 +165,7 @@ dropboxStream
 
 remove file/directory.
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - path to file
 
 #### Example
@@ -161,7 +180,7 @@ await remove(token, '/fileOrDir');
 
 create directory.
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - `string`
 
 #### Example
@@ -176,7 +195,7 @@ await mkdir(token, '/dirname');
 
 Copy file/directory to new location
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **from** - path `from`
 - **to** - path `to`
 
@@ -192,7 +211,7 @@ await copy(token, '/file1', '/file2');
 
 Move file/directory to new location
 
-- **token** - `token`
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **from** - path `from`
 - **to** - path `to`
 

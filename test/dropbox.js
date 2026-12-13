@@ -6,6 +6,8 @@ import {tryToCatch} from 'try-to-catch';
 import {dropboxify} from 'dropboxify';
 import * as dropbox from '../lib/dropbox.js';
 
+const noop = () => {};
+
 const {
     writeFile,
     readDir,
@@ -191,7 +193,10 @@ test('dropbox: createReadStream: real dropbox-stream import exposes createDropbo
     
     // no `overrides.dropboxStream` here: exercises the real import of
     // 'dropbox-stream', catching CJS/ESM interop issues that a full mock hides.
-    const [error] = tryCatch(dropbox.createReadStream, token, path);
+    const [error, stream] = tryCatch(dropbox.createReadStream, token, path);
+    
+    if (stream)
+        stream.on('error', noop);
     
     t.notOk(error, 'should not throw when calling the real dropbox-stream import');
     t.end();
@@ -201,7 +206,10 @@ test('dropbox: createWriteStream: real dropbox-stream import exposes createDropb
     const token = 'token';
     const path = '/hello';
     
-    const [error] = tryCatch(dropbox.createWriteStream, token, path);
+    const [error, stream] = tryCatch(dropbox.createWriteStream, token, path);
+    
+    if (stream)
+        stream.on('error', noop);
     
     t.notOk(error, 'should not throw when calling the real dropbox-stream import');
     t.end();
@@ -210,7 +218,7 @@ test('dropbox: createWriteStream: real dropbox-stream import exposes createDropb
 test('dropbox: writeFile: no args', async (t) => {
     const [e] = await tryToCatch(writeFile);
     
-    t.equal(e.message, 'token should be a string!', 'should throw');
+    t.equal(e.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw');
     t.end();
 });
 
@@ -525,7 +533,7 @@ test('dropbox: move', async (t) => {
 test('dropbox: move: no token', async (t) => {
     const [e] = await tryToCatch(dropbox.move);
     
-    t.equal(e.message, 'token should be a string!', 'should throw');
+    t.equal(e.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw');
     t.end();
 });
 
@@ -553,7 +561,7 @@ test('dropbox: move: error', async (t) => {
 test('dropbox: remove: no token', async (t) => {
     const [e] = await tryToCatch(dropbox.remove);
     
-    t.equal(e.message, 'token should be a string!', 'should throw');
+    t.equal(e.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw');
     t.end();
 });
 
@@ -629,5 +637,162 @@ test('dropbox: readDir: dropboxify: no override: wired correctly', async (t) => 
     const [e] = await tryToCatch(readDir, 'bad-token', '/');
     
     t.notEqual(e.message, 'fn should be a function!', 'should not fail on the default wiring');
+    t.end();
+});
+
+test('dropbox: resolveAccessToken: string token', async (t) => {
+    const token = await dropbox.resolveAccessToken('plain-token');
+    
+    t.equal(token, 'plain-token', 'should return the string token unchanged');
+    t.end();
+});
+
+test('dropbox: resolveAccessToken: credentials object: returns the refreshed access token', async (t) => {
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    const token = await dropbox.resolveAccessToken({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, {
+        DropboxAuth,
+    });
+    
+    t.equal(token, 'fresh-access-token', 'should return the refreshed access token');
+    t.end();
+});
+
+test('dropbox: resolveAccessToken: credentials object: checks and refreshes the access token', async (t) => {
+    const checkAndRefreshAccessToken = stub().resolves();
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = checkAndRefreshAccessToken;
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    await dropbox.resolveAccessToken({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, {
+        DropboxAuth,
+    });
+    
+    t.calledWithNoArgs(checkAndRefreshAccessToken, 'should check and refresh the access token');
+    t.end();
+});
+
+test('dropbox: resolveAccessToken: credentials object: constructs DropboxAuth with clientId and refreshToken', async (t) => {
+    let passed;
+    
+    const DropboxAuth = function(options) {
+        passed = options;
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    await dropbox.resolveAccessToken({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, {
+        DropboxAuth,
+    });
+    
+    const expected = {
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    };
+    
+    t.deepEqual(passed, expected, 'should construct DropboxAuth with clientId and refreshToken');
+    t.end();
+});
+
+test('dropbox: remove: credentials object', async (t) => {
+    const promise = stub().resolves('hello');
+    const filesDeleteV2 = stub().returns(promise);
+    
+    const Dropbox = function(options) {
+        this.options = options;
+        this.filesDeleteV2 = filesDeleteV2;
+    };
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    const path = 'hello';
+    
+    const result = await dropbox.remove({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, path, {
+        Dropbox,
+        DropboxAuth,
+    });
+    
+    t.equal(result, promise, 'should return result');
+    t.end();
+});
+
+test('dropbox: remove: credentials object: passes the resolved access token to Dropbox', async (t) => {
+    let passed;
+    
+    const Dropbox = function(options) {
+        passed = options;
+        this.filesDeleteV2 = stub().resolves();
+    };
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    await dropbox.remove({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, 'hello', {
+        Dropbox,
+        DropboxAuth,
+    });
+    
+    t.equal(passed.accessToken, 'fresh-access-token', 'should build Dropbox with the resolved access token');
+    t.end();
+});
+
+test('dropbox: remove: credentials object missing refreshToken is rejected', async (t) => {
+    const [e] = await tryToCatch(dropbox.remove, {
+        clientId: 'client-id',
+    }, 'hello');
+    
+    t.equal(e.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw');
+    t.end();
+});
+
+test('dropbox: writeFile: credentials object', async (t) => {
+    const promise = new Promise((resolve) => resolve('hello'));
+    const filesUpload = stub().returns(promise);
+    
+    const Dropbox = function() {
+        this.filesUpload = filesUpload;
+    };
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    const path = '/abc';
+    
+    const result = await writeFile({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, path, 'hello world', {
+        Dropbox,
+        DropboxAuth,
+    });
+    
+    t.equal(result, 'hello', 'should return result');
     t.end();
 });
