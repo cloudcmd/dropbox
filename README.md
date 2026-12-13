@@ -22,7 +22,7 @@ npm i @cloudcmd/dropbox --save
 All functions requires a token as first parameter. Two shapes are accepted:
 
 - a plain [access token](https://blogs.dropbox.com/developers/2014/05/generate-an-access-token-for-your-own-account/) `string`, used as is. Dropbox access tokens of this kind expire after a few hours, so this shape is best for short-lived scripts.
-- a `{clientId, refreshToken}` object, for a long-lived connection. `readFile`, `writeFile`, `mkdir`, `copy`, `move` and `remove` accept this shape directly: they resolve a fresh access token from it on every call, through [`resolveAccessToken`](#resolveaccesstokentoken-overrides). `readDir`, `createReadStream` and `createWriteStream` still require a plain `string` token; call `resolveAccessToken` yourself first to use a `{clientId, refreshToken}` object with them.
+- a `{clientId, refreshToken}` object, for a long-lived connection. `readFile`, `writeFile`, `mkdir`, `copy`, `move`, `remove`, `createReadStream` and `createWriteStream` accept this shape directly: they resolve a fresh access token from it on every call, through [`resolveAccessToken`](#resolveaccesstokentoken-overrides). `readDir` still requires a plain `string` token; call `resolveAccessToken` yourself first to use a `{clientId, refreshToken}` object with it.
 
 ### resolveAccessToken(token[, overrides])
 
@@ -115,10 +115,15 @@ import {writeFile} from '@cloudcmd/dropbox';
 await writeFile(token, '/hello.txt', 'hello');
 ```
 
-### createWriteStream(token, path)
+### createWriteStream(token, path[, overrides])
 
-- **token** - `string` only (not `{clientId, refreshToken}`; call [`resolveAccessToken`](#resolveaccesstokentoken-overrides) first for that shape)
+Uploads a file to Dropbox. Talks to the Content API directly (small files go through a single `files/upload` call, larger ones through an `upload_session/start` → `upload_session/append_v2` → `upload_session/finish` sequence) - no `dropbox-stream` dependency.
+
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - path to file
+- **overrides** - `object`, can contain `chunkSize` (default `1024000`), `mode` (default `'add'`), `autorename` (default `true`)
+
+Returns a writable stream immediately, same as before. Access token resolution and every API call happen in the background; the stream emits `'metadata'` with the Dropbox file metadata once the upload finishes, and `'error'` with the real Dropbox API error message (not just an HTTP status code) if anything fails.
 
 #### Example
 
@@ -138,10 +143,15 @@ localStream
     .on('finish', console.log);
 ```
 
-### createReadStream(token, path)
+### createReadStream(token, path[, overrides])
 
-- **token** - `string` only (not `{clientId, refreshToken}`; call [`resolveAccessToken`](#resolveaccesstokentoken-overrides) first for that shape)
+Downloads a file from Dropbox. Talks to the Content API directly - no `dropbox-stream` dependency.
+
+- **token** - `string`, or `{clientId, refreshToken}` (see [resolveAccessToken](#resolveaccesstokentoken-overrides))
 - **path** - path to file
+- **overrides** - `object`
+
+Returns a readable stream immediately, same as before. On a non-200 response the stream emits `'error'` with the real Dropbox API error message (not just an HTTP status code).
 
 #### Example
 
@@ -152,8 +162,8 @@ import {createReadStream} from '@cloudcmd/dropbox';
 const token = 'token';
 const path = '/file';
 
-const dropboxStream = createReadStream(path);
-const localStream = createWriteStream(token, path);
+const dropboxStream = createReadStream(token, path);
+const localStream = createWriteStream(path);
 
 dropboxStream
     .pipe(localStream)

@@ -22,10 +22,8 @@
   },
   "dependencies": {
     "dropbox": "^10.34.0",
-    "dropbox-stream": "^3.0.0",
     "dropboxify": "^4.0.0",
     "squad": "^3.0.0",
-    "string-to-stream": "^3.0.1",
     "try-to-catch": "^4.1.0"
   },
   "devDependencies": {

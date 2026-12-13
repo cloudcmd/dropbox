@@ -1,12 +1,10 @@
-import {tryCatch} from 'try-catch';
+import {PassThrough} from 'node:stream';
+import process from 'node:process';
 import {test, stub} from 'supertape';
-import stringToStream from 'string-to-stream';
 import {pullout} from 'pullout';
 import {tryToCatch} from 'try-to-catch';
 import {dropboxify} from 'dropboxify';
 import * as dropbox from '../lib/dropbox.js';
-
-const noop = () => {};
 
 const {
     writeFile,
@@ -73,145 +71,519 @@ test('dropbox: readDir: dropboxify: error', async (t) => {
     t.end();
 });
 
-test('dropbox: createWriteStream: no token', (t) => {
-    const [error] = tryCatch(dropbox.createWriteStream);
+const createFakeResponse = ({statusCode, body = ''}) => {
+    const response = new PassThrough();
     
-    t.equal(error.message, 'token should be a string!', 'should throw when no token');
+    response.statusCode = statusCode;
+    
+    process.nextTick(() => {
+        response.end(body);
+    });
+    
+    return response;
+};
+
+const createSequentialRequest = (responseFactories) => {
+    const calls = [];
+    let i = 0;
+    
+    const request = (options, callback) => {
+        const factory = responseFactories[Math.min(i, responseFactories.length - 1)];
+        
+        ++i;
+        
+        const req = new PassThrough();
+        
+        req.end = (data) => {
+            calls.push({
+                options,
+                data,
+            });
+            process.nextTick(() => callback(factory()));
+        };
+        
+        return req;
+    };
+    
+    return {
+        request,
+        calls,
+    };
+};
+
+const finishStream = (stream, data) => new Promise((resolve, reject) => {
+    stream.on('error', reject);
+    stream.on('finish', resolve);
+    stream.end(data);
+});
+
+const writeChunks = (stream, chunks) => new Promise((resolve, reject) => {
+    stream.on('error', reject);
+    stream.on('finish', resolve);
+    
+    for (const chunk of chunks.slice(0, -1))
+        stream.write(chunk);
+    
+    stream.end(chunks.at(-1));
+});
+
+test('dropbox: createReadStream: no token', async (t) => {
+    const [error] = await tryToCatch(dropbox.createReadStream);
+    
+    t.equal(error.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw when no token');
     t.end();
 });
 
-test('dropbox: createWriteStream: no path', (t) => {
-    const [error] = tryCatch(dropbox.createWriteStream, 'token');
+test('dropbox: createReadStream: no path', async (t) => {
+    const [error] = await tryToCatch(dropbox.createReadStream, 'token');
     
     t.equal(error.message, 'path should be a string!', 'should throw when no path');
     t.end();
 });
 
-test('dropbox: createWriteStream: createDropboxUploadStream', (t) => {
-    const createDropboxUploadStream = stub();
+test('dropbox: createReadStream: resolves the response stream on 200', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: 'hello',
+        }),
+    ]);
     
-    const token = 'token';
-    const path = '/hello';
-    const chunkSize = 1_024_000;
-    const autorename = false;
-    const mode = 'overwrite';
-    
-    dropbox.createWriteStream(token, path, {
-        dropboxStream: {
-            createDropboxUploadStream,
-        },
-    });
-    
-    const expected = {
-        token,
-        path,
-        chunkSize,
-        mode,
-        autorename,
-    };
-    
-    t.calledWith(createDropboxUploadStream, [expected], 'should call createDropboxUploadStream');
-    t.end();
-});
-
-test('dropbox: createWriteStream: result', async (t) => {
-    const str = 'hello';
-    const createDropboxUploadStream = stub().returns(stringToStream(str));
-    
-    const token = 'token';
-    const filepath = '/hello';
-    
-    const stream = dropbox.createWriteStream(token, filepath, {
-        dropboxStream: {
-            createDropboxUploadStream,
-        },
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
     });
     
     const data = await pullout(stream);
     
-    t.equal(data, str);
+    t.equal(data, 'hello', 'should resolve response stream contents');
     t.end();
 });
 
-test('dropbox: createReadStream: no token', (t) => {
-    const [error] = tryCatch(dropbox.createReadStream);
+test('dropbox: createReadStream: sends the token as a bearer header', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+        }),
+    ]);
     
-    t.equal(error.message, 'token should be a string!', 'should throw when no token');
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    await pullout(stream);
+    
+    t.equal(calls[0].options.headers.Authorization, 'Bearer token', 'should send bearer token');
     t.end();
 });
 
-test('dropbox: createReadStream: no path', (t) => {
-    const [error] = tryCatch(dropbox.createReadStream, 'token');
+test('dropbox: createReadStream: sends the path as Dropbox-API-Arg', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+        }),
+    ]);
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    await pullout(stream);
+    
+    t.equal(calls[0].options.headers['Dropbox-API-Arg'], '{"path":"/hello"}', 'should send the path');
+    t.end();
+});
+
+test('dropbox: createReadStream: calls the download endpoint', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+        }),
+    ]);
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    await pullout(stream);
+    
+    t.equal(calls[0].options.path, '/2/files/download', 'should call files/download');
+    t.end();
+});
+
+test('dropbox: createReadStream: non-200 plain text body is the error message', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 400,
+            body: 'missing_scope',
+        }),
+    ]);
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    const [error] = await tryToCatch(pullout, stream);
+    
+    t.equal(error.message, 'missing_scope', 'should surface the response body');
+    t.end();
+});
+
+test('dropbox: createReadStream: non-200 with no body falls back to the status code', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 500,
+            body: '',
+        }),
+    ]);
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    const [error] = await tryToCatch(pullout, stream);
+    
+    t.equal(error.message, 'Dropbox API responded with status 500', 'should fall back to the status code');
+    t.end();
+});
+
+test('dropbox: createReadStream: non-200 json body uses error_summary', async (t) => {
+    const body = JSON.stringify({
+        error_summary: 'path/not_found/..',
+    });
+    
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 409,
+            body,
+        }),
+    ]);
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+    
+    const [error] = await tryToCatch(pullout, stream);
+    
+    t.equal(error.message, 'path/not_found/..', 'should use error_summary from the json body');
+    t.end();
+});
+
+test('dropbox: createReadStream: a request-level error is forwarded to the stream', async (t) => {
+    const networkError = Error('getaddrinfo ENOTFOUND');
+    const request = () => {
+        const req = new PassThrough();
+        
+        req.end = () => {
+            process.nextTick(() => req.emit('error', networkError));
+        };
+        
+        return req;
+    };
+    
+    const stream = dropbox.createReadStream('token', '/hello', {
+        request,
+    });
+
+    const error = await new Promise((resolve) => {
+        stream.on('error', resolve);
+    });
+
+    t.equal(error, networkError, 'should forward the request error to the stream');
+    t.end();
+});
+
+test('dropbox: createReadStream: credentials object resolves the access token first', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+        }),
+    ]);
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
+    
+    const stream = dropbox.createReadStream({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, '/hello', {
+        request,
+        DropboxAuth,
+    });
+    
+    await pullout(stream);
+    
+    t.equal(calls[0].options.headers.Authorization, 'Bearer fresh-access-token', 'should use the resolved token');
+    t.end();
+});
+
+test('dropbox: createWriteStream: no token', async (t) => {
+    const [error] = await tryToCatch(dropbox.createWriteStream);
+    
+    t.equal(error.message, 'token should be a string, or a {clientId, refreshToken} object!', 'should throw when no token');
+    t.end();
+});
+
+test('dropbox: createWriteStream: no path', async (t) => {
+    const [error] = await tryToCatch(dropbox.createWriteStream, 'token');
     
     t.equal(error.message, 'path should be a string!', 'should throw when no path');
     t.end();
 });
 
-test('dropbox: createReadStream: createDropboxDownloadStream', (t) => {
-    const createDropboxDownloadStream = stub();
+test('dropbox: createWriteStream: explicit mode and autorename are sent to the upload endpoint', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
     
-    const token = 'token';
-    const path = '/hello';
-    
-    dropbox.createReadStream(token, path, {
-        dropboxStream: {
-            createDropboxDownloadStream,
-        },
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+        mode: 'overwrite',
+        autorename: false,
     });
     
-    const expected = {
-        token,
-        path,
+    await finishStream(stream, 'hello world');
+    
+    const args = JSON.parse(calls[0].options.headers['Dropbox-API-Arg']);
+    
+    t.deepEqual(args, {
+        path: '/hello',
+        mode: 'overwrite',
+        autorename: false,
+    }, 'should send the explicit mode and autorename');
+    t.end();
+});
+
+test('dropbox: createWriteStream: small file calls the single-shot upload endpoint', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
+    
+    await finishStream(stream, 'hello world');
+    
+    t.equal(calls[0].options.path, '/2/files/upload', 'should call the single-shot upload endpoint');
+    t.end();
+});
+
+test('dropbox: createWriteStream: small file sends exactly one request', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
+    
+    await finishStream(stream, 'hello world');
+    
+    t.equal(calls.length, 1, 'should make exactly one API call for a small file');
+    t.end();
+});
+
+test('dropbox: createWriteStream: sends the written bytes as the request body', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
+    
+    await finishStream(stream, 'hello world');
+    
+    t.equal(calls[0].data.toString(), 'hello world', 'should send the written bytes');
+    t.end();
+});
+
+test('dropbox: createWriteStream: empty file still uploads via a single call', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
+    
+    await finishStream(stream);
+    
+    t.equal(calls[0].options.path, '/2/files/upload', 'should still call the upload endpoint for an empty file');
+    t.end();
+});
+
+test('dropbox: createWriteStream: emits metadata on completion', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
+    
+    const metadataPromise = new Promise((resolve) => stream.on('metadata', resolve));
+    
+    await finishStream(stream, 'hello world');
+    
+    const result = await metadataPromise;
+    
+    t.deepEqual(result, {name: 'hello'}, 'should emit upload metadata');
+    t.end();
+});
+
+test('dropbox: createWriteStream: a file larger than chunkSize starts a session', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"session_id":"abc"}',
+        }),
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '',
+        }),
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+        chunkSize: 5,
+    });
+    
+    await writeChunks(stream, ['hello', 'world', '!']);
+    
+    t.equal(calls[0].options.path, '/2/files/upload_session/start', 'should start an upload session');
+    t.end();
+});
+
+test('dropbox: createWriteStream: a file larger than chunkSize appends then finishes', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"session_id":"abc"}',
+        }),
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '',
+        }),
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+        chunkSize: 5,
+    });
+    
+    await writeChunks(stream, ['hello', 'world', '!']);
+    
+    const paths = calls
+        .slice(1)
+        .map(({options}) => options.path);
+    
+    t.deepEqual(paths, [
+        '/2/files/upload_session/append_v2',
+        '/2/files/upload_session/finish',
+    ], 'should append then finish the session');
+    t.end();
+});
+
+test('dropbox: createWriteStream: a rejected access token resolution errors the stream', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
+    
+    const tokenError = Error('invalid_grant');
+    
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().rejects(tokenError);
+        this.getAccessToken = stub();
     };
     
-    t.calledWith(createDropboxDownloadStream, [expected], 'should call createDropboxUploadStream');
-    t.end();
-});
-
-test('dropbox: createReadStream: result', async (t) => {
-    const str = 'hello';
-    const createDropboxDownloadStream = stub().returns(stringToStream(str));
-    
-    const token = 'token';
-    const path = '/hello';
-    
-    const stream = dropbox.createReadStream(token, path, {
-        dropboxStream: {
-            createDropboxDownloadStream,
-        },
+    const stream = dropbox.createWriteStream({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, '/hello', {
+        request,
+        DropboxAuth,
     });
     
-    const data = await pullout(stream, 'string');
+    const [error] = await tryToCatch(finishStream, stream, 'hello world');
     
-    t.equal(data, str);
+    t.equal(error, tokenError, 'should error the stream when the access token cannot be resolved');
     t.end();
 });
 
-test('dropbox: createReadStream: real dropbox-stream import exposes createDropboxDownloadStream', (t) => {
-    const token = 'token';
-    const path = '/hello';
+test('dropbox: createWriteStream: non-200 destroys the stream with the response body', async (t) => {
+    const {request} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 400,
+            body: 'missing_scope',
+        }),
+    ]);
     
-    // no `overrides.dropboxStream` here: exercises the real import of
-    // 'dropbox-stream', catching CJS/ESM interop issues that a full mock hides.
-    const [error, stream] = tryCatch(dropbox.createReadStream, token, path);
+    const stream = dropbox.createWriteStream('token', '/hello', {
+        request,
+    });
     
-    if (stream)
-        stream.on('error', noop);
+    const [error] = await tryToCatch(finishStream, stream, 'hello world');
     
-    t.notOk(error, 'should not throw when calling the real dropbox-stream import');
+    t.equal(error.message, 'missing_scope', 'should surface the response body as the stream error');
     t.end();
 });
 
-test('dropbox: createWriteStream: real dropbox-stream import exposes createDropboxUploadStream', (t) => {
-    const token = 'token';
-    const path = '/hello';
+test('dropbox: createWriteStream: credentials object resolves the access token first', async (t) => {
+    const {request, calls} = createSequentialRequest([
+        () => createFakeResponse({
+            statusCode: 200,
+            body: '{"name":"hello"}',
+        }),
+    ]);
     
-    const [error, stream] = tryCatch(dropbox.createWriteStream, token, path);
+    const DropboxAuth = function() {
+        this.checkAndRefreshAccessToken = stub().resolves();
+        this.getAccessToken = stub().returns('fresh-access-token');
+    };
     
-    if (stream)
-        stream.on('error', noop);
+    const stream = dropbox.createWriteStream({
+        clientId: 'client-id',
+        refreshToken: 'refresh-token',
+    }, '/hello', {
+        request,
+        DropboxAuth,
+    });
     
-    t.notOk(error, 'should not throw when calling the real dropbox-stream import');
+    await finishStream(stream, 'hi');
+    
+    t.equal(calls[0].options.headers.Authorization, 'Bearer fresh-access-token', 'should use the resolved token');
     t.end();
 });
 
