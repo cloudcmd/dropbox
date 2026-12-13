@@ -1,3 +1,8 @@
+2026.12.13, v6.1.0
+
+feature:
+- 92ee432 dropbox: accept {clientId, refreshToken} credentials
+
 2026.12.11, v6.0.3
 
 fix:
